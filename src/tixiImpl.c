@@ -42,6 +42,7 @@
 #include "tixi.h"
 #include "tixi_version.h"
 #include "namespaceFunctions.h"
+#include "tixiThreading.h"
 
 static xmlNsPtr nameSpace = NULL;
 
@@ -121,14 +122,20 @@ void xmlErrorHandler(void * ctx, const char *message, ...) {
   va_end(varArgs);
 }
 
+static void tixiInitOnce(void)
+{
+  /* libxml2 must be initialized once before it is used from multiple threads */
+  xmlInitParser();
+  printMsg(MESSAGETYPE_STATUS, "TiXI initialized\n");
+  xmlSetGenericErrorFunc(NULL, xmlErrorHandler);
+  xsltSetGenericErrorFunc(NULL, xmlErrorHandler);
+  _initialized = 1;
+}
+
 static void tixiInit(void)
 {
-  if (!_initialized) {
-    printMsg(MESSAGETYPE_STATUS, "TiXI initialized\n");
-    xmlSetGenericErrorFunc(NULL, xmlErrorHandler);
-    xsltSetGenericErrorFunc(NULL, xmlErrorHandler);
-    _initialized = 1;
-  }
+  /* thread-safe: concurrent callers wait until the initialization is done */
+  tixiCallOnce(tixiInitOnce);
 }
 
 
@@ -518,10 +525,23 @@ DLL_EXPORT ReturnCode tixiCloseAllDocuments()
 {
   ReturnCode returnValue = SUCCESS;
 
-  while(documentListHead && documentListHead->document) {
-    TixiDocumentHandle handle = documentListHead->document->handle;
+  for (;;) {
+    TixiDocumentHandle handle = -1;
+
+    /* only read the handle while holding the lock: tixiCloseDocument locks the list itself */
+    tixiDocumentListLockRead();
+    if (documentListHead && documentListHead->document) {
+      handle = documentListHead->document->handle;
+    }
+    tixiDocumentListUnlockRead();
+
+    if (handle == -1) {
+      break;
+    }
+
     returnValue = tixiCloseDocument(handle);
-    if(returnValue != SUCCESS)
+    /* INVALID_HANDLE: the document has been closed by another thread in the meantime */
+    if (returnValue != SUCCESS && returnValue != INVALID_HANDLE)
       return returnValue;
   }
   return SUCCESS;

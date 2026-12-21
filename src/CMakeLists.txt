@@ -4,6 +4,7 @@
 find_package(CURL REQUIRED)
 find_package(LibXml2 REQUIRED)
 find_package(LibXslt REQUIRED)
+find_package(Threads REQUIRED)
 
 configure_file (
   "${CMAKE_CURRENT_SOURCE_DIR}/tixi_version.h.in"
@@ -11,16 +12,16 @@ configure_file (
 )
 
 set(TIXI_SRC tixiImpl.c tixiUtils.c uidHelper.c tixiInternal.c webMethods.c 
-    xpathFunctions.c xslTransformation.c namespaceFunctions.c)
+    xpathFunctions.c xslTransformation.c namespaceFunctions.c tixiThreading.c)
 
-set(TIXI_HDR tixi.h tixiData.h tixiInternal.h tixiUtils.h)
+set(TIXI_HDR tixi.h tixiData.h tixiInternal.h tixiUtils.h tixiThreading.h)
 
 
 if(CMAKE_COMPILER_IS_GNUCC)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -fmessage-length=0")
 endif()
 
-set(TIXI_LIBS CURL::libcurl LibXslt::LibXslt LibXml2::LibXml2)
+set(TIXI_LIBS CURL::libcurl LibXslt::LibXslt LibXml2::LibXml2 Threads::Threads)
 if(WIN32)
     set(TIXI_LIBS ${TIXI_LIBS} Shlwapi bcrypt)
 endif(WIN32)
