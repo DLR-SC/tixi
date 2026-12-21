@@ -28,6 +28,8 @@ if(PYTHONINTERP_FOUND AND NOT PYTHON_VERSION_STRING VERSION_LESS "2.5" )
         add_custom_command(
                         OUTPUT ${LIBRARY_OUTPUT_PATH}/${TIXI_LIB_NAME}wrapper.py
             DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/make_tixi_python.py ${PROJECT_SOURCE_DIR}/src/tixi.h
+                    ${PROJECT_SOURCE_DIR}/bindings/bindings_generator/python_generator.py
+                    ${PROJECT_SOURCE_DIR}/bindings/bindings_generator/cheader_parser.py
             WORKING_DIRECTORY ${LIBRARY_OUTPUT_PATH}
             COMMAND ${PYTHON_EXECUTABLE}
             ARGS ${CMAKE_CURRENT_SOURCE_DIR}/make_tixi_python.py

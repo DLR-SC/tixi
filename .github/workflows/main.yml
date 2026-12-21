@@ -114,6 +114,9 @@ jobs:
       - name: Run unit tests
         run: |
           pixi r test
+      - name: Run Python tests
+        run: |
+          pixi r pythontests
 
   deploy:
     runs-on: "windows-2022"
