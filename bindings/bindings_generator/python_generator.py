@@ -51,7 +51,7 @@ class PythonGenerator(object):
         if self.license:
             string += self.license
         
-        string += 'import sys, ctypes, ctypes.util\n\n'
+        string += 'import sys, ctypes, ctypes.util, threading\n\n'
         for enumname, values in cparser.enums.items():
             string += self.create_enum(enumname, values) + '\n\n'
 
@@ -121,11 +121,11 @@ class PythonGenerator(object):
         string += indent + 'try:\n'
         string += indent + '    if sys.platform == \'win32\':\n'
         string += indent + '        name = ctypes.util.find_library("%s")\n' % self.libname
-        string += indent + '        lib = ctypes.cdll.LoadLibrary(name)\n'
+        string += indent + '        lib = _SynchronizedCDLL(name)\n'
         string += indent + '    elif sys.platform == \'darwin\':\n'
-        string += indent + '        lib = ctypes.CDLL("lib%s.dylib")\n' % self.libname
+        string += indent + '        lib = _SynchronizedCDLL("lib%s.dylib")\n' % self.libname
         string += indent + '    else:\n'
-        string += indent + '        lib = ctypes.CDLL("lib%s.so")\n' % self.libname
+        string += indent + '        lib = _SynchronizedCDLL("lib%s.so")\n' % self.libname
         string += indent + 'except:\n'
         string += indent + '    raise Exception("Could not load the %s library. Please check if:\\n" +\n' % self.libname 
         string += indent + '    "  1) The PATH (Windows) / LD_LIBRARY_PATH (Linux) environment variable points to the library\\n" +\n' 
@@ -454,4 +454,32 @@ def decode_for_py(thestring):
         return thestring.decode("utf-8")
     else:
         return thestring
+
+
+# ctypes.CDLL releases the GIL during every foreign function call, i.e. native
+# functions called from different Python threads run truly in parallel. The
+# native library is not thread-safe (it keeps global, unsynchronized state such
+# as the list of open handles), so we serialize all calls into it with one
+# library-wide lock. An RLock is used, as __del__ (which calls into the library)
+# may be triggered by the garbage collector on a thread that already holds it.
+_lib_lock = threading.RLock()
+
+
+class _SynchronizedCDLL(ctypes.CDLL):
+    ''' A ctypes.CDLL whose foreign functions only run while holding _lib_lock '''
+
+    def __init__(self, *args, **kwargs):
+        ctypes.CDLL.__init__(self, *args, **kwargs)
+        base = self._FuncPtr
+
+        class _FuncPtr(base):
+            # ctypes reads these from the class itself, they are not inherited
+            _flags_ = base._flags_
+            _restype_ = base._restype_
+
+            def __call__(self, *args):
+                with _lib_lock:
+                    return base.__call__(self, *args)
+
+        self._FuncPtr = _FuncPtr
 """

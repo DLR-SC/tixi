@@ -209,5 +209,26 @@ class Tests(unittest.TestCase):
         t.close()
         t.cleanup()
         
+    def test_threads(self):
+        ''' The native library is not thread-safe, the wrapper must serialize calls (issue #284) '''
+        from concurrent.futures import ThreadPoolExecutor
+
+        def open_doc(i):
+            t = Tixi()
+            t.openString('<root><id>%d</id></root>' % i)
+            return t
+
+        def read_doc(t):
+            return int(t.getTextElement('/root/id'))
+
+        # keep all documents open at the same time: the longer the list of open
+        # documents, the larger the window for races in the native library
+        n = 10000
+        with ThreadPoolExecutor(8) as ex:
+            docs = list(ex.map(open_doc, range(n)))
+            self.assertEqual(len(set(t._handle.value for t in docs)), n)
+            self.assertEqual(list(ex.map(read_doc, docs)), list(range(n)))
+            list(ex.map(lambda t: t.close(), docs))
+
 if __name__ == '__main__':
     unittest.main()
