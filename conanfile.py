@@ -124,6 +124,8 @@ class Tixi3Conan(ConanFile):
 
         if self.settings.os == "Windows":
             self.cpp_info.system_libs = ['Shlwapi']
+        elif self.settings.os in ["Linux", "FreeBSD"]:
+            self.cpp_info.system_libs = ['pthread']
 
         self.cpp_info.set_property("cmake_file_name", "tixi3")
         self.cpp_info.set_property("cmake_target_name", "tixi3")

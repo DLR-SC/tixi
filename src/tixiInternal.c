@@ -32,6 +32,7 @@
 #include "tixiUtils.h"
 #include "webMethods.h"
 #include "namespaceFunctions.h"
+#include "tixiThreading.h"
 #include "libxml/xmlschemas.h"
 
 /**
@@ -108,43 +109,37 @@ void freeTixiDocument(TixiDocument* document)
 
 InternalReturnCode addDocumentToList(TixiDocument* document, TixiDocumentHandle* handle)
 {
-
-  TixiDocumentListEntry* currentEntry = documentListHead;
+  /* the list and the handle counter are shared by all threads: protected by the document list lock */
   static int handleCounter = 0;
+  TixiDocumentListEntry* newEntry = NULL;
+  TixiDocumentListEntry* currentEntry = NULL;
+
+  newEntry = (TixiDocumentListEntry*) malloc(sizeof(TixiDocumentListEntry));
+  if (!newEntry) {
+    return MEMORY_ALLOCATION_FAILED;
+  }
+  newEntry->document = document;
+  newEntry->next = NULL;
+
+  tixiDocumentListLockWrite();
 
   if (documentListHead) {
-
+    currentEntry = documentListHead;
     while (currentEntry->next) {
       currentEntry = (TixiDocumentListEntry*) currentEntry->next;
     }
-
-    currentEntry->next = (struct TixiDocumentListEntry*)
-        malloc(sizeof(TixiDocumentListEntry));
-
-    if (!currentEntry->next) {
-
-      return MEMORY_ALLOCATION_FAILED;
-    }
-
-    currentEntry = (TixiDocumentListEntry*) currentEntry->next;
+    currentEntry->next = (struct TixiDocumentListEntry*) newEntry;
   }
   else {
-
-    currentEntry = (TixiDocumentListEntry*) malloc(sizeof(TixiDocumentListEntry));
-
-    if (currentEntry) {
-      documentListHead = currentEntry;
-    }
-    else {
-      return MEMORY_ALLOCATION_FAILED;
-    }
+    documentListHead = newEntry;
   }
 
-  currentEntry->document = document;
-  currentEntry->next = NULL;
-
+  /* assign the handle while holding the lock, so that getDocument and
+     removeDocumentFromList never see the document with a stale handle */
   handleCounter++;
   *handle = handleCounter;
+
+  tixiDocumentListUnlockWrite();
 
   return SUCCESS;
 }
@@ -152,10 +147,14 @@ InternalReturnCode addDocumentToList(TixiDocument* document, TixiDocumentHandle*
 ReturnCode removeDocumentFromList(TixiDocumentHandle handle)
 {
 
-  TixiDocumentListEntry* currentEntry = documentListHead;
+  TixiDocumentListEntry* currentEntry = NULL;
   TixiDocumentListEntry* previousEntry = NULL;
 
   ReturnCode returnValue = SUCCESS;
+
+  tixiDocumentListLockWrite();
+
+  currentEntry = documentListHead;
 
   if (documentListHead) {
 
@@ -185,14 +184,20 @@ ReturnCode removeDocumentFromList(TixiDocumentHandle handle)
     returnValue = FAILED;
   }
 
+  tixiDocumentListUnlockWrite();
+
   return returnValue;
 }
 
 TixiDocument* getDocument(TixiDocumentHandle handle)
 {
 
-  TixiDocumentListEntry* currentEntry = documentListHead;
+  TixiDocumentListEntry* currentEntry = NULL;
   TixiDocument* returnValue = NULL;
+
+  tixiDocumentListLockRead();
+
+  currentEntry = documentListHead;
 
   if (currentEntry) {
     while (currentEntry && returnValue == NULL) {
@@ -208,6 +213,8 @@ TixiDocument* getDocument(TixiDocumentHandle handle)
   else {
     returnValue = NULL;
   }
+
+  tixiDocumentListUnlockRead();
 
   return returnValue;
 }

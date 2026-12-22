@@ -44,6 +44,7 @@ extern "C" {
   - \link Glossary Glossary\endlink
   - \link  XPathExamples XPath Examples\endlink
   - \link UsageExamples Usage\endlink
+  - \link ThreadSafety Thread safety\endlink
   - <a HREF="modules.html"  class="el">Function Documentation</a>
  */
 /*
@@ -216,6 +217,26 @@ extern "C" {
   script files and the MEX input file tiximatlab.c under share/tixi/matlab. To compile the
   MATLAB bindings, the tool "mex" is required, which is typically part of each MATLAB installation.
   To compile, use our Makefile by typing in the command "make".
+*/
+
+/**
+ @page ThreadSafety Thread safety
+
+  TiXI can be used from multiple threads, as long as each document is only used by one thread at a time:
+
+  - Different documents may be opened, used and closed concurrently from different threads.
+    The internal list of open documents is protected by a lock, so each document gets a unique handle.
+
+  - A single document (i.e. one TixiDocumentHandle) must not be used by multiple threads at the
+    same time. This includes closing a document while another thread still uses it.
+    If you need to share a document between threads, serialize all calls on it yourself, e.g. with a mutex.
+
+  - Functions that change global settings, such as ::tixiSetPrintMsgFunc, should be called once
+    before any other threads start using TiXI. ::tixiCleanup and ::tixiCloseAllDocuments
+    close the documents of all threads.
+
+  The Python bindings (tixi3wrapper) additionally serialize all calls into the native library with a
+  lock, so that two Python threads never run inside TiXI at the same time.
 */
 
 

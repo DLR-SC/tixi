@@ -14,6 +14,9 @@ curl-static = "7.50.3.*"
 libxml2-static = "2.14.5.*"
 libxslt-static = "1.1.43.*"
 conan = "*"
+# python is needed to generate the python bindings at build time and to run the python tests
+python = ">=3.10,<3.15"
+pytest = "*"
 
 [tasks]
 configure = { cmd = [
@@ -35,6 +38,7 @@ install = { cmd = "cmake --build . --target install {{ extra_args }}", cwd = "bu
 conan = { cmd = "conan profile detect; conan create . --build=missing -o 'tixi3/*:shared=True' -s build_type={{ config }}", args = [{"arg" = "config", "default" = "Release"}]}
 doc = { cmd = "cmake --build . --target doc {{ extra_args }}", cwd = "build", args= [ { "arg" = "extra_args", "default" = "-j"}] }
 test = { cmd = "./TIXI-unittests", cwd = "build/tests/" }
+pythontests = { cmd = "python -m pytest -v wrappertests.py", cwd = "build/tests/", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/build/install/share/tixi3/python", LD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/build/install/lib", DYLD_LIBRARY_PATH = "$PIXI_PROJECT_ROOT/build/install/lib" } }
 cpack = { cmd = "cpack -G ZIP; cpack -G NSIS", cwd = "build" }
 
 [target.linux-64.activation.env]

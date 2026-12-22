@@ -22,7 +22,7 @@
 
 import os
 import unittest
-from tixiwrapper import Tixi, TixiException, StorageMode
+from tixi3wrapper import Tixi3 as Tixi, Tixi3Exception as TixiException, StorageMode, AddLinkMode
 
 class Tests(unittest.TestCase):
     ''' Test almost all TIXI functions to ensure correct generated code '''
@@ -43,7 +43,7 @@ class Tests(unittest.TestCase):
 
     def test_open_http(self):
         t = Tixi()
-        t.openHttp("http://www.w3schools.com/XML/note.xml")
+        t.openHttp("https://raw.githubusercontent.com/dlr-sc/tixi/main/tests/TestData/http_note.xml")
         t.close()
 
     def test_open_string(self):
@@ -103,9 +103,9 @@ class Tests(unittest.TestCase):
         self.assertFalse(t.checkElement("/plane/xx")) #ELEMENT_NOT_FOUND
         t.createElement("/plane", "xx")
         t.checkElement("/plane/xx")
-        self.assertEquals(t.getTextElement("/plane/xx"), "")
+        self.assertEqual(t.getTextElement("/plane/xx"), "")
         t.updateTextElement("/plane/xx", "value")
-        self.assertEquals(t.getTextElement("/plane/xx"), "value")
+        self.assertEqual(t.getTextElement("/plane/xx"), "value")
         t.removeElement("/plane/xx")
         self.assertEqual(t.checkElement("/plane/xx"),False)
         self.assertRaises(TixiException, t.getTextElement, "/plane/xx") #ELEMENT_NOT_FOUND
@@ -113,29 +113,29 @@ class Tests(unittest.TestCase):
     def test_attributes(self):
         t = Tixi()
         t.open(os.path.join("TestData", "in.xml"))
-        self.assertEquals(t.getTextAttribute("/plane/wings/wing[1]", "position"), "left")
-        self.assertEquals(t.getIntegerAttribute("/plane/wings", "numberOfWings"), 2)
+        self.assertEqual(t.getTextAttribute("/plane/wings/wing[1]", "position"), "left")
+        self.assertEqual(t.getIntegerAttribute("/plane/wings", "numberOfWings"), 2)
         t.addIntegerAttribute("/plane", "intattr", 324, None)
-        self.assertEquals(t.getIntegerAttribute("/plane", "intattr"), 324)
+        self.assertEqual(t.getIntegerAttribute("/plane", "intattr"), 324)
         t.removeAttribute("/plane", "intattr")
-        self.assertEquals(t.getDoubleAttribute("/plane/coordinateOrigin", "scaling"), 1.3456)
+        self.assertEqual(t.getDoubleAttribute("/plane/coordinateOrigin", "scaling"), 1.3456)
         self.assertFalse(t.checkAttribute("/plane", "doubleattr")) # ATTRIBUTE_NOT_FOUND \n
         t.addDoubleAttribute("/plane", "doubleattr", 123.456, None)
         t.checkAttribute("/plane", "doubleattr")
-        self.assertEquals(t.getDoubleAttribute("/plane", "doubleattr"), 123.456)
+        self.assertEqual(t.getDoubleAttribute("/plane", "doubleattr"), 123.456)
         t.removeAttribute("/plane", "doubleattr")
         t.addTextAttribute("/plane", "attr", "val")
-        self.assertEquals(t.getTextAttribute("/plane", "attr"), "val")
-        self.assertEquals(t.getNamedChildrenCount("/plane/wings", "wing"), 2)
+        self.assertEqual(t.getTextAttribute("/plane", "attr"), "val")
+        self.assertEqual(t.getNamedChildrenCount("/plane/wings", "wing"), 2)
         t.addDoubleListWithAttributes("/plane", "list", "elem", "attr", [1., 2., 3.], None, ["a", "b", "c"], 3)
-        self.assertEquals(t.getTextAttribute("/plane/list/elem[1]", "attr"), "a")
-        self.assertEquals(t.getDoubleElement("/plane/list/elem[3]"), 3.0)
+        self.assertEqual(t.getTextAttribute("/plane/list/elem[1]", "attr"), "a")
+        self.assertEqual(t.getDoubleElement("/plane/list/elem[3]"), 3.0)
         t.close()
         
     def test_vector_array(self):
         t = Tixi()
         t.open(os.path.join("TestData", "vectorcount.xml"))
-        self.assertEquals(t.getVectorSize("/a/aeroPerformanceMap/cfx"), 32)
+        self.assertEqual(t.getVectorSize("/a/aeroPerformanceMap/cfx"), 32)
         #v = t.getFloatVector("/a/aeroPerformanceMap/cfx", 32)
         #print v[0], v[1], v[-1]
         #1 2 118
@@ -146,19 +146,19 @@ class Tests(unittest.TestCase):
         t.addFloatVector('/doc', 'myvec', range(100,130), 30, "%g")
         
         size = t.getVectorSize('/doc/myvec')  
-        self.assertEquals(size, 30)
+        self.assertEqual(size, 30)
         v = t.getFloatVector('/doc/myvec', 30)
-        self.assertEquals(v, tuple(range(100,130)))
+        self.assertEqual(v, tuple(range(100,130)))
         
         t.close()
         
         t.open(os.path.join("TestData", "arraytests.xml"))
-        self.assertEquals(t.getArrayDimensions("/root/aeroPerformanceMap"), 4)
-        self.assertEquals(t.getArrayDimensionSizes("/root/aeroPerformanceMap", 4), ((1, 2, 3, 8), 48))
-        self.assertEquals(t.getArrayDimensionNames("/root/aeroPerformanceMap", 4), ("machNumber", "reynoldsNumber", "angleOfYaw", "angleOfAttack"))
+        self.assertEqual(t.getArrayDimensions("/root/aeroPerformanceMap"), 4)
+        self.assertEqual(t.getArrayDimensionSizes("/root/aeroPerformanceMap", 4), ((1, 2, 3, 8), 48))
+        self.assertEqual(t.getArrayDimensionNames("/root/aeroPerformanceMap", 4), ("machNumber", "reynoldsNumber", "angleOfYaw", "angleOfAttack"))
         # print t.getArrayDimensionValues("/root/aeroPerformanceMap", 0) 1.0
         # print t.getArrayDimensionValues("/root/aeroPerformanceMap", 2)            0 5 10
-        self.assertEquals(t.getArrayParameters("/root/aeroPerformanceMap"), 7)
+        self.assertEqual(t.getArrayParameters("/root/aeroPerformanceMap"), 7)
         # print t.getArrayParameterNames("/root/aeroPerformanceMap")            ("cfx", "cfy", "cfz", "cmx", "cmy", "cmz", "def")
         # print t.getArray("/root/aeroPerformanceMap", "cmx")            None
         # print t.getArrayValue(arr, "/root/aeroPerformanceMap", "angleOfAttack")
@@ -168,11 +168,11 @@ class Tests(unittest.TestCase):
         t.getArrayElementCount("/root/aeroPerformanceMap","array")
         t.createElement("/root", "p1")
         t.addPoint("/root/p1", 1, 2, 3, None)
-        self.assertEquals(t.getPoint("/root/p1"), (1.0, 2.0, 3.0))
-        self.assertEquals(t.xPathEvaluateNodeNumber("/root/aeroPerformanceMap"), 1)
+        self.assertEqual(t.getPoint("/root/p1"), (1.0, 2.0, 3.0))
+        self.assertEqual(t.xPathEvaluateNodeNumber("/root/aeroPerformanceMap"), 1)
         t.close()
         t.open(os.path.join("TestData", "in.xml"))
-        self.assertEquals(t.xPathExpressionGetTextByIndex("/plane/wings/wing/centerOfGravity/x", 2), "30.0")
+        self.assertEqual(t.xPathExpressionGetTextByIndex("/plane/wings/wing/centerOfGravity/x", 2), "30.0")
         t.close()
         t.open(os.path.join("TestData", "uid_correct.xml"))
         t.uIDCheckDuplicates()
@@ -183,7 +183,7 @@ class Tests(unittest.TestCase):
 
     def test_api(self):
         t = Tixi()
-        self.assertEquals(t.version, t.getVersion())
+        self.assertEqual(t.version, t.getVersion())
         t.create("root")
         t.addDoubleElement("/root","myDouble",3.2,0)
         t.addIntegerElement("/root","myInteger",6,None)
@@ -196,7 +196,7 @@ class Tests(unittest.TestCase):
         t.addTextElementAtIndex("/root","myNewTextElement","myText",2)
         t.createElementAtIndex("/root","array",0)
         t.addFloatVector("/root","myFloatVector",(0.0,1.1,2.2),3, "%g")
-        t.addExternalLink("/root","/externalLink",".xml")
+        t.addExternalLink("/root","/externalLink",".xml", AddLinkMode.ADDLINK_CREATE)
         t.addHeader("tool","version","author")
         t.addCpacsHeader("name","creator","version","description","cpacsVersion")
         t.usePrettyPrint(1)
@@ -209,5 +209,26 @@ class Tests(unittest.TestCase):
         t.close()
         t.cleanup()
         
+    def test_threads(self):
+        ''' The native library is not thread-safe, the wrapper must serialize calls (issue #284) '''
+        from concurrent.futures import ThreadPoolExecutor
+
+        def open_doc(i):
+            t = Tixi()
+            t.openString('<root><id>%d</id></root>' % i)
+            return t
+
+        def read_doc(t):
+            return int(t.getTextElement('/root/id'))
+
+        # keep all documents open at the same time: the longer the list of open
+        # documents, the larger the window for races in the native library
+        n = 10000
+        with ThreadPoolExecutor(8) as ex:
+            docs = list(ex.map(open_doc, range(n)))
+            self.assertEqual(len(set(t._handle.value for t in docs)), n)
+            self.assertEqual(list(ex.map(read_doc, docs)), list(range(n)))
+            list(ex.map(lambda t: t.close(), docs))
+
 if __name__ == '__main__':
     unittest.main()

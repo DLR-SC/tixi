@@ -114,6 +114,11 @@ jobs:
       - name: Run unit tests
         run: |
           pixi r test
+      - name: Run Python tests
+        # the python bindings only load the release library (debug builds are named tixi3-d)
+        if: matrix.config == 'Release'
+        run: |
+          pixi r pythontests
 
   deploy:
     runs-on: "windows-2022"
